@@ -1,4 +1,4 @@
-﻿# Week 1: SQL Optimization & Query Tuning Notes
+# Week 1: SQL Optimization & Query Tuning Notes
 
 ## Top 5 SQL Patterns
 - Pending

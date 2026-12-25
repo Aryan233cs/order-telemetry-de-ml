@@ -1,13 +1,15 @@
-﻿# Order & Market Telemetry Data Engineering + ML Pipeline
+# Order Telemetry Data Engineering + ML Pipeline
 
-End-to-end Data Engineering and Applied ML project built across a 30-day sprint:
-- **Week 1:** Production PostgreSQL SQL, window functions, EXPLAIN (ANALYZE, BUFFERS), and indexing
-- **Week 2:** Kimball dimensional modeling, star schema, SCD Type 2, and table partitioning
-- **Week 3:** Engineering-grade Python ingestion, validation, and partitioned Parquet storage
-- **Week 4:** Idempotent incremental ETL, data quality gates, pytest, Docker, and XGBoost ML
+End-to-end e-commerce order pipeline, built to be internship-ready by April 2027.
 
-## Month 1 Progress Tracker
-- [ ] Week 1: SQL & Query Tuning (Days 1-7)
-- [ ] Week 2: Dimensional Modeling & Warehouse (Days 8-14)
-- [ ] Week 3: Production Python & Parquet Lake (Days 15-21)
-- [ ] Week 4: Incremental ETL, Docker & Capstone (Days 22-30)
+## Run the seed script
+```
+psql -d <your_db> -f sql/week1_window_and_tuning/01_seed_raw_orders.sql
+```
+This drops and recreates `raw_orders`.
+
+## Progress
+- [ ] January: SQL tuning, star schema, SCD Type 2
+- [ ] February: Python ingestion, Parquet, idempotent loads, tests, Docker
+- [ ] March: README polish, S3, Airflow (start applying)
+- [ ] April: PySpark basics, revision, mock interviews
