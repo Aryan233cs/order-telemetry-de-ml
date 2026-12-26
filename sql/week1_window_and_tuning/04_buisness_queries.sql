@@ -1,11 +1,85 @@
-WITH gr AS(SELECT
+-- 1. Delivery rate by state (at least 500 orders)
+SELECT
+    c.customer_state,
+    COUNT(*) AS total_orders,
+    COUNT(*) FILTER (WHERE o.order_status = 'delivered') AS delivered_orders,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE o.order_status = 'delivered') / COUNT(*), 2) AS delivery_rate_pct
+FROM olist_orders AS o
+JOIN olist_customers AS c ON c.customer_id = o.customer_id
+GROUP BY c.customer_state
+HAVING COUNT(*) >= 500
+ORDER BY delivery_rate_pct DESC;
+
+-- 2. Monthly cancellation rate, 2017
+SELECT
     DATE_TRUNC('month', order_purchase_timestamp) AS order_month,
-    COUNT(*) AS total_orders
+    COUNT(*) AS total_orders,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE order_status = 'canceled') / COUNT(*), 2) AS cancellation_rate_pct
 FROM olist_orders
 WHERE order_purchase_timestamp >= '2017-01-01'
   AND order_purchase_timestamp < '2018-01-01'
 GROUP BY DATE_TRUNC('month', order_purchase_timestamp)
-ORDER BY order_month)
-select *,sum(total_orders) over (order by order_month ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) as running_total
-from gr
-;
+ORDER BY order_month;
+
+-- 3. Month-over-month order growth, 2017
+WITH monthly AS (
+    SELECT DATE_TRUNC('month', order_purchase_timestamp) AS order_month,
+           COUNT(*) AS total_orders
+    FROM olist_orders
+    WHERE order_purchase_timestamp >= '2017-01-01'
+      AND order_purchase_timestamp < '2018-01-01'
+    GROUP BY DATE_TRUNC('month', order_purchase_timestamp)
+)
+SELECT
+    order_month,
+    total_orders,
+    LAG(total_orders) OVER (ORDER BY order_month) AS prev_month_orders,
+    ROUND(100.0 * (total_orders - LAG(total_orders) OVER (ORDER BY order_month))
+          / LAG(total_orders) OVER (ORDER BY order_month), 2) AS growth_pct
+FROM monthly
+ORDER BY order_month;
+
+-- 4. Top 3 cities by orders in each state (ties kept)
+WITH city_orders AS (
+    SELECT c.customer_state, c.customer_city, COUNT(*) AS total_orders
+    FROM olist_orders AS o
+    JOIN olist_customers AS c ON c.customer_id = o.customer_id
+    GROUP BY c.customer_state, c.customer_city
+),
+ranked AS (
+    SELECT *,
+           DENSE_RANK() OVER (PARTITION BY customer_state ORDER BY total_orders DESC) AS city_rank
+    FROM city_orders
+)
+SELECT customer_state, customer_city, total_orders, city_rank
+FROM ranked
+WHERE city_rank <= 3
+ORDER BY customer_state, city_rank, customer_city;
+
+-- 5. Running total of orders, 2017
+WITH monthly AS (
+    SELECT DATE_TRUNC('month', order_purchase_timestamp) AS order_month,
+           COUNT(*) AS total_orders
+    FROM olist_orders
+    WHERE order_purchase_timestamp >= '2017-01-01'
+      AND order_purchase_timestamp < '2018-01-01'
+    GROUP BY DATE_TRUNC('month', order_purchase_timestamp)
+)
+SELECT *,
+       SUM(total_orders) OVER (ORDER BY order_month
+           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_total
+FROM monthly
+ORDER BY order_month;
+
+-- 6. Repeat customer rate
+WITH per_customer AS (
+    SELECT c.customer_unique_id, COUNT(o.order_id) AS order_count
+    FROM olist_orders AS o
+    JOIN olist_customers AS c ON c.customer_id = o.customer_id
+    GROUP BY c.customer_unique_id
+)
+SELECT
+    COUNT(*) AS total_customers,
+    COUNT(*) FILTER (WHERE order_count > 1) AS repeat_customers,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE order_count > 1) / COUNT(*), 2) AS repeat_rate_pct
+FROM per_customer;
