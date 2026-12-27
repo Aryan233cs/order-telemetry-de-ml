@@ -25,3 +25,5 @@ CREATE TABLE olist_orders (
 
 SELECT COUNT(*) FROM olist_customers;
 SELECT COUNT(*) FROM olist_orders;
+
+CREATE INDEX idx_olist_orders_customer_id ON olist_orders (customer_id);
