@@ -37,3 +37,27 @@ Now: it walks down the tree to your ID and jumps straight to that row. That's 3 
 	Before	After
 Buffers	1,840	4
 Time	12.36 ms	0.099 ms
+
+Fix 2
+Your experiment
+
+Create an index on the purchase time:
+sql
+CREATE INDEX idx_olist_orders_purchase_ts
+ON olist_orders (order_purchase_timestamp);
+Run query A:
+sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT * FROM olist_orders
+WHERE DATE_TRUNC('month', order_purchase_timestamp) = '2017-11-01';
+Run query B:
+sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT * FROM olist_orders
+WHERE order_purchase_timestamp >= '2017-11-01'
+  AND order_purchase_timestamp < '2017-12-01';
+
+Both return the same rows. Run each two or three times, then paste the plans.
+
+You may see Bitmap Heap Scan in one. It means PostgreSQL used the index to find the matching pages, then read each of those pages once.
+
