@@ -61,3 +61,11 @@ Both return the same rows. Run each two or three times, then paste the plans.
 
 You may see Bitmap Heap Scan in one. It means PostgreSQL used the index to find the matching pages, then read each of those pages once.
 
+## Fix 3: composite index
+
+Query: canceled orders in 2017 (265 rows)
+Index: (order_status, order_purchase_timestamp), equality column first, range column second
+Before: Seq Scan, 1840 buffers, 11.87 ms
+After: Index Scan, 268 buffers, 0.59 ms
+
+Note: a date-only query returning 45% of rows still used a Seq Scan.
