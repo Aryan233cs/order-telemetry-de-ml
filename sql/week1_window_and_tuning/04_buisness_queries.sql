@@ -93,3 +93,25 @@ FROM olist_orders AS o
 JOIN olist_customers as c2 ON c2.customer_id=o.customer_id
 WHERE c2.customer_unique_id=c.customer_unique_id
  AND o.order_status='delivered');
+
+ -- 8. Late delivery rate and average delivery days by state
+SELECT
+    c.customer_state,
+    COUNT(*) AS delivered_orders,
+    ROUND(
+        100.0 * COUNT(*) FILTER (
+            WHERE o.order_delivered_customer_date::date > o.order_estimated_delivery_date::date
+        ) / COUNT(*),
+        2
+    ) AS late_pct,
+    ROUND(
+        AVG(o.order_delivered_customer_date::date - o.order_purchase_timestamp::date),
+        1
+    ) AS avg_delivery_days
+FROM olist_orders AS o
+JOIN olist_customers AS c
+    ON c.customer_id = o.customer_id
+WHERE o.order_status = 'delivered'
+  AND o.order_delivered_customer_date IS NOT NULL
+GROUP BY c.customer_state
+ORDER BY late_pct DESC;
